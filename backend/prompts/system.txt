@@ -1,0 +1,4 @@
+# System prompt for the FAQ assistant.
+# Populated in Phase 7 (Docs/implementation.md); the guardrails in Phase 6 assume
+# these rules: facts only, context only, <= 3 sentences, exactly one source URL,
+# no advice, no return comparisons, never request personal data.

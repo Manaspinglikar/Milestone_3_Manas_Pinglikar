@@ -1,0 +1,16 @@
+# Runtime dependencies (pinned to the versions validated on Python 3.12).
+# Install with: py -3.12 -m venv .venv && .\.venv\Scripts\pip install -r requirements.txt
+
+fastapi==0.165.2
+uvicorn[standard]==0.55.0
+httpx==0.29.0
+beautifulsoup4==4.15.0
+lxml==6.2.1
+pydantic==2.14.4
+pydantic-settings==2.16.4
+python-dotenv==1.2.4
+sentence-transformers==6.3.0
+chromadb==1.5.9
+
+# Tests
+pytest==9.2.0
