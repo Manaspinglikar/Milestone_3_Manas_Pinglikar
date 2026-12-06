@@ -58,7 +58,7 @@ scheme requires a PRD update plus an edit there.
 
 ```
 Docs/        PRD, architecture, implementation plan, decisions
-Data/raw/    cached cleaned pages          (Phase 2)
+Data/raw/    cached cleaned pages (JSON, git-ignored)  (Phase 2)
 Data/chroma/ persistent vector store       (Phase 4)
 backend/     FastAPI app, RAG stages, guards
 frontend/    chat UI                       (Phase 8)
@@ -69,7 +69,7 @@ tests/       pytest suite
 
 - [x] Phase 0 — scaffold, health endpoint, deps, tests
 - [x] Phase 1 — config, schemas, corpus, intents
-- [ ] Phase 2 — loading
+- [x] Phase 2 — loading: fetch, clean, extract, cache five pages
 - [ ] Phase 3 — chunking
 - [ ] Phase 4 — embedding + Chroma
 - [ ] Phase 5 — retrieval

@@ -92,3 +92,31 @@ unapproved URL cannot enter a document or chunk record.
 
 **Consequence:** Adding a scheme requires editing corpus.py (and the PRD), not
 just an env var.
+
+---
+
+## ADR-006 — Locate page content by walking up from the scheme `<h1>`
+
+**Status:** Accepted (Phase 2)
+
+**Context:** Groww's HTML is a React app whose CSS class names are hashed and
+change between deploys; hard-coded selectors would break silently. The visible
+page also includes global navigation, app promos and a footer.
+
+**Decision:** `backend/rag/loader.py` finds the `<h1>` that names the scheme,
+walks up to the smallest ancestor containing at least four known section
+anchors (Minimum investments, Exit load, Fund management, ...), and extracts
+text only from that subtree. Extraction then maps those anchors to
+intent-aligned sections (expense ratio, exit load, minimum SIP, lock-in,
+riskometer, benchmark, fund management, about, fund house). Schema assertions
+fail loudly if the scheme name, minimum text band or four distinct intent
+sections are missing.
+
+**Consequence:** The loader is resilient to markup churn as long as the visible
+heading/label text survives. The raw page text is never committed; only parsed
+JSON is cached under the git-ignored `Data/raw/`. UI-only labels ("View
+details", "All"), repeated stamp-duty fragments and fund-house contact fields
+(phone, e-mail, address) are dropped so the corpus stays facts-only and
+PII-free.
+
+---

@@ -19,6 +19,9 @@ Data/raw/*
 Data/chroma/*
 !Data/chroma/.gitkeep
 
+# --- Source material kept out of git (binary/private working docs) ---
+Docs/Problem Statement.docx
+
 # --- OS / editor ---
 .DS_Store
 Thumbs.db
