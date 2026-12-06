@@ -39,6 +39,16 @@ Expected response until Phase 4 wires real counts:
 {"status": "ok", "corpus_size": 0, "chunks": 0}
 ```
 
+## Build the corpus
+
+```powershell
+python -m backend.ingest --step load    # fetch + parse five pages -> Data/raw
+python -m backend.ingest --step chunk   # heading-aware chunks -> Data/raw/*.chunks.json
+python -m backend.ingest --all          # load + chunk today; embed in Phase 4
+```
+
+Both stages are idempotent; add `--rebuild` to force a rewrite.
+
 ## Tests
 
 ```powershell
@@ -58,7 +68,7 @@ scheme requires a PRD update plus an edit there.
 
 ```
 Docs/        PRD, architecture, implementation plan, decisions
-Data/raw/    cached cleaned pages (JSON, git-ignored)  (Phase 2)
+Data/raw/    cached cleaned pages + chunk caches (git-ignored)
 Data/chroma/ persistent vector store       (Phase 4)
 backend/     FastAPI app, RAG stages, guards
 frontend/    chat UI                       (Phase 8)
@@ -70,7 +80,7 @@ tests/       pytest suite
 - [x] Phase 0 — scaffold, health endpoint, deps, tests
 - [x] Phase 1 — config, schemas, corpus, intents
 - [x] Phase 2 — loading: fetch, clean, extract, cache five pages
-- [ ] Phase 3 — chunking
+- [x] Phase 3 — chunking: 46 intent-aligned chunks with metadata + overlap
 - [ ] Phase 4 — embedding + Chroma
 - [ ] Phase 5 — retrieval
 - [ ] Phase 6 — guards

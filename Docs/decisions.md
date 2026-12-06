@@ -120,3 +120,31 @@ details", "All"), repeated stamp-duty fragments and fund-house contact fields
 PII-free.
 
 ---
+
+## ADR-007 — One chunk per loader section, recursive split only when oversized
+
+**Status:** Accepted (Phase 3)
+
+**Context:** The loader already emits small, intent-aligned sections (exit load,
+minimum SIP, riskometer, ...). Splitting those blindly into ~500-token windows
+would separate a field from its value and weaken citation accuracy. The chunk
+gate still needs safe behaviour for a genuinely long page section.
+
+**Decision:** `backend/rag/chunker.py` emits one chunk per section when the
+section fits within the ~500-token target. Longer sections are split
+paragraph -> sentence -> hard word split, label/value pairs (`Exit load: 1%`,
+or a label line followed by its value) are kept whole, adjacent pieces get an
+~80-token overlap, and a <100-token piece is folded into its predecessor when
+it fits. Every chunk text is prefixed with `<scheme name> — <section>` so it is
+self-contained after retrieval. IDs are
+`<scheme_id>::<section-slug>::<3-digit index>` and metadata is the full
+`ChunkRecord` contract. Cache files are `Data/raw/<scheme_id>.chunks.json`
+(git-ignored) and are rewritten only when the chunk payload changes.
+
+**Consequence:** The current corpus is 46 chunks (9-10 per scheme), max 436
+tokens, well under the 600-token cap. Sections are 1:1 with intents, so a chunk
+never mixes two fact types. `statement_download` has no chunk because none of
+the five approved Groww pages contains statement instructions; the no-answer
+path must handle that intent rather than invent a source.
+
+---
