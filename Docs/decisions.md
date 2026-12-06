@@ -148,3 +148,32 @@ the five approved Groww pages contains statement instructions; the no-answer
 path must handle that intent rather than invent a source.
 
 ---
+
+## ADR-008 — One embedding singleton, cosine space, delete stale ids on re-ingest
+
+**Status:** Accepted (Phase 4)
+
+**Context:** Retrieval must embed queries with exactly the same model and
+normalisation used for the corpus, and re-ingestion must not leave orphan rows
+when a scheme or section disappears. The local machine also rejects the
+sentence-transformers default of Hugging Face symlinks on Windows.
+
+**Decision:** `backend/rag/embedder.py` holds one lazy
+`SentenceTransformer("all-MiniLM-L6-v2")` instance per process, encodes
+documents in batches of 64 with `normalize_embeddings=True`, converts numpy
+`float32` values to plain Python floats (Chroma rejects the numpy scalars), and
+exposes `dimension()` for the 384-width sanity check. `backend/rag/store.py`
+opens a `PersistentClient` on `Data/chroma`, creates/reuses collection
+`mf_faq_chunks` with `hnsw:space=cosine`, and upserts by `chunk_id`. A normal
+ingest deletes ids in the collection that no longer exist in the current chunk
+files; `--rebuild` drops and recreates the collection before upserting. The
+first embedding run downloads the ~90 MB model into the Hugging Face cache
+(`%USERPROFILE%\.cache\huggingface`); later runs load from disk.
+
+**Consequence:** `/api/health` now reports `chunks=46` and `corpus_size=5`
+from the persisted store, and the counts survive a process restart.
+Re-ingesting without changes keeps 46 rows; `--rebuild` also yields 46, proving
+the pipeline is idempotent. A cross-process query check returned relevant
+chunks for exit load, expense ratio and minimum SIP. Fund-management questions
+rank lower by raw embedding because that section is a long bio block, so the
+Phase 5 intent section boost is required for the top-3 gate.

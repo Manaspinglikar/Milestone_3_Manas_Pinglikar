@@ -1,8 +1,7 @@
 """Offline ingestion CLI: Loading -> Chunking -> Embedding.
 
-Phase 2 implements ``--step load`` and Phase 3 ``--step chunk``. Embedding
-(Phase 4) is still a stub; ``--all`` runs load and chunk today and reports what
-is left.
+Phases 2-4: load approved pages, chunk them, then embed and upsert into the
+persistent Chroma store.
 """
 
 from __future__ import annotations
@@ -18,10 +17,13 @@ from backend.rag.chunker import (
     chunk_document,
     chunk_stats,
     chunks_path,
+    read_chunks,
     write_chunks,
 )
+from backend.rag.embedder import embed_documents
 from backend.rag.loader import RAW_DIR, LoaderError, load_all
-from backend.schemas import DocumentRecord
+from backend.rag.store import collection_counts, get_collection, upsert_chunks
+from backend.schemas import ChunkRecord, DocumentRecord
 
 
 def _print_load_summary(results: list) -> None:
@@ -115,6 +117,47 @@ def _run_chunk(*, force: bool) -> int:
     return 0
 
 
+def _read_all_chunks() -> list[ChunkRecord]:
+    chunks: list[ChunkRecord] = []
+    for scheme in APPROVED_SCHEMES:
+        path = chunks_path(RAW_DIR, scheme.scheme_id)
+        if not path.exists():
+            raise LoaderError(
+                f"{path} is missing; run `python -m backend.ingest --step chunk` first"
+            )
+        chunks.extend(read_chunks(path))
+    return chunks
+
+
+def _run_embed(*, force: bool) -> int:
+    try:
+        chunks = _read_all_chunks()
+        vectors = embed_documents([chunk.text for chunk in chunks])
+        collection = get_collection(rebuild=force)
+        if not force:
+            existing = set(collection.get(include=[])["ids"])
+            stale = sorted(existing - {chunk.chunk_id for chunk in chunks})
+            if stale:
+                collection.delete(ids=stale)
+        upsert_chunks(chunks, vectors, collection=collection)
+        counts = collection_counts(collection)
+    except (LoaderError, ValueError, RuntimeError) as exc:
+        print(f"ERROR: {exc}", file=sys.stderr)
+        return 1
+
+    header = f"{'scheme_id':<18} {'chunks':>7}"
+    print(header)
+    print("-" * len(header))
+    for scheme in APPROVED_SCHEMES:
+        count = sum(1 for chunk in chunks if chunk.scheme_id == scheme.scheme_id)
+        print(f"{scheme.scheme_id:<18} {count:>7}")
+    print(
+        f"\nembedded {len(vectors)} chunks ({len(vectors[0])}-dim) -> "
+        f"collection {counts['chunks']} rows, {counts['corpus_size']} schemes"
+    )
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m backend.ingest")
     parser.add_argument(
@@ -136,10 +179,8 @@ def main(argv: list[str] | None = None) -> int:
         print()
         if _run_chunk(force=args.rebuild) != 0:
             return 1
-        print(
-            "\nEmbedding (Phase 4) is not implemented yet; stopping after chunking."
-        )
-        return 0
+        print()
+        return _run_embed(force=args.rebuild)
 
     if args.step == "load":
         return _run_load(force=args.rebuild)
@@ -148,12 +189,7 @@ def main(argv: list[str] | None = None) -> int:
         return _run_chunk(force=args.rebuild)
 
     if args.step == "embed":
-        print(
-            "--step embed is not implemented yet; see Docs/implementation.md "
-            "Phase 4.",
-            file=sys.stderr,
-        )
-        return 2
+        return _run_embed(force=args.rebuild)
 
     parser.print_help()
     return 2

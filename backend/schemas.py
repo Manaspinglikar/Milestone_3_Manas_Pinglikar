@@ -145,7 +145,7 @@ class RetrievedChunk(BaseModel):
 
 
 class HealthResponse(BaseModel):
-    """Liveness payload; counts become real in Phase 4."""
+    """Liveness payload with counts read from the persisted vector store."""
 
     status: Literal["ok"] = "ok"
     corpus_size: int = 0

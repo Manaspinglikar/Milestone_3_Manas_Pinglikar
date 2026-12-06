@@ -33,10 +33,10 @@ uvicorn backend.app:app --reload --port 8000
 # GET http://127.0.0.1:8000/api/health
 ```
 
-Expected response until Phase 4 wires real counts:
+Expected response once the corpus is embedded:
 
 ```json
-{"status": "ok", "corpus_size": 0, "chunks": 0}
+{"status": "ok", "corpus_size": 5, "chunks": 46}
 ```
 
 ## Build the corpus
@@ -44,10 +44,14 @@ Expected response until Phase 4 wires real counts:
 ```powershell
 python -m backend.ingest --step load    # fetch + parse five pages -> Data/raw
 python -m backend.ingest --step chunk   # heading-aware chunks -> Data/raw/*.chunks.json
-python -m backend.ingest --all          # load + chunk today; embed in Phase 4
+python -m backend.ingest --step embed   # embed + upsert -> Data/chroma
+python -m backend.ingest --all          # load -> chunk -> embed
 ```
 
-Both stages are idempotent; add `--rebuild` to force a rewrite.
+Every stage is idempotent; add `--rebuild` to force a rewrite (for embedding
+this deletes and recreates the Chroma collection). The first `--step embed`
+downloads the ~90 MB `all-MiniLM-L6-v2` model into the Hugging Face cache;
+later runs load it from disk.
 
 ## Tests
 
@@ -69,7 +73,7 @@ scheme requires a PRD update plus an edit there.
 ```
 Docs/        PRD, architecture, implementation plan, decisions
 Data/raw/    cached cleaned pages + chunk caches (git-ignored)
-Data/chroma/ persistent vector store       (Phase 4)
+Data/chroma/ persistent vector store       (git-ignored)
 backend/     FastAPI app, RAG stages, guards
 frontend/    chat UI                       (Phase 8)
 tests/       pytest suite
@@ -81,7 +85,7 @@ tests/       pytest suite
 - [x] Phase 1 — config, schemas, corpus, intents
 - [x] Phase 2 — loading: fetch, clean, extract, cache five pages
 - [x] Phase 3 — chunking: 46 intent-aligned chunks with metadata + overlap
-- [ ] Phase 4 — embedding + Chroma
+- [x] Phase 4 — embedding + Chroma: 46 vectors, persisted and idempotent
 - [ ] Phase 5 — retrieval
 - [ ] Phase 6 — guards
 - [ ] Phase 7 — generation + `/api/ask`
