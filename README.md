@@ -53,6 +53,17 @@ this deletes and recreates the Chroma collection). The first `--step embed`
 downloads the ~90 MB `all-MiniLM-L6-v2` model into the Hugging Face cache;
 later runs load it from disk.
 
+## Test retrieval
+
+```powershell
+python -m backend.rag.retriever "What is the ELSS lock-in?"
+```
+
+Prints the detected scheme and intent, the top-3 sections with their cosine
+scores, whether the intent boost applied, and the latency. A question with no
+match above the similarity floor prints the facts-only no-answer response with
+the AMC index link instead.
+
 ## Tests
 
 ```powershell
@@ -86,7 +97,7 @@ tests/       pytest suite
 - [x] Phase 2 — loading: fetch, clean, extract, cache five pages
 - [x] Phase 3 — chunking: 46 intent-aligned chunks with metadata + overlap
 - [x] Phase 4 — embedding + Chroma: 46 vectors, persisted and idempotent
-- [ ] Phase 5 — retrieval
+- [x] Phase 5 — retrieval: scheme filter, intent boost, floor, no-answer
 - [ ] Phase 6 — guards
 - [ ] Phase 7 — generation + `/api/ask`
 - [ ] Phase 8 — frontend

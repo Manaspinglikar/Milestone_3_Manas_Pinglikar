@@ -177,3 +177,44 @@ the pipeline is idempotent. A cross-process query check returned relevant
 chunks for exit load, expense ratio and minimum SIP. Fund-management questions
 rank lower by raw embedding because that section is a long bio block, so the
 Phase 5 intent section boost is required for the top-3 gate.
+
+---
+
+## ADR-009 — Deterministic retrieval with intent-aware candidate expansion
+
+**Status:** Accepted (Phase 5)
+
+**Context:** The naive pipeline (embed -> top-6 by cosine -> +0.10 section
+boost -> top-3) fails for fund-management questions. The Fund management chunk
+is a long multi-manager bio, so its raw similarity for "Who is the fund manager
+of ...?" ranks *last* among that scheme's nine sections. It therefore never
+enters the top-6 candidate set, and boosting cannot rescue a chunk that was not
+retrieved. The corpus is tiny, so a wider candidate pool costs little.
+
+**Decision:** `backend/rag/retriever.py`:
+
+1. detects the scheme with `corpus.find_scheme` and the intent with
+   `intents.detect_intent`;
+2. embeds the query once with the shared embedder;
+3. applies the scheme `where` filter when a scheme is named;
+4. requests `top_k` candidates normally, but `2 * top_k` when an intent was
+   detected (Chroma returns fewer rows when the filter is narrower);
+5. converts cosine distance to similarity (`1 - distance`), drops candidates
+   below `SIM_FLOOR` (0.30), adds `+0.10` to chunks whose section maps to the
+   detected intent (clamped at 1.0), and sorts by
+   `(boosted score, raw score, chunk_id)` for stable ties;
+6. returns the top `TOP_N` as `RetrievedChunk` objects.
+
+If the detected intent has no section anywhere in the collection (today only
+`statement_download`), retrieval returns no chunks so the caller must use the
+no-answer path instead of answering from an unrelated section. The no-answer
+response is a fixed facts-only message citing the configured AMC index URL.
+Retrieval logs scheme, intent, counts, top chunk id and latency, never the raw
+question.
+
+**Consequence:** All 10 hand-written probes return the ground-truth section in
+the top 3 (9 rank first; the fund-management probe ranks 2nd behind Fund
+house). Out-of-corpus questions ("NAV of HDFC Top 100?") and statement-download
+questions return empty. Warm retrieval is ~55-75 ms locally, under the 200 ms
+budget, including the metadata scan; the first call in a fresh process also
+pays the one-time model load.
