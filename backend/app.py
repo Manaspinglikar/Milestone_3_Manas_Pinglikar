@@ -1,19 +1,21 @@
 """FastAPI entrypoint for the Mutual Fund FAQ Assistant.
 
-Phase 4: liveness plus real Chroma corpus counts. Retrieval, guards and
-generation are wired in later phases (see ``Docs/implementation.md``).
+Phase 7 wires ``POST /api/ask`` plus the read-only metadata routes used by the
+UI. Health, ingestion and guards keep working without an LLM key.
 """
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from backend.api.ask import EXAMPLE_QUESTIONS, router as ask_router
+from backend.config import APPROVED_SCHEMES
 from backend.rag.store import health_counts
-from backend.schemas import HealthResponse
+from backend.schemas import HealthResponse, SchemeInfo
 
 app = FastAPI(
     title="Mutual Fund FAQ Assistant",
     description="Facts-only FAQ assistant for Motilal Oswal schemes listed on Groww.",
-    version="0.4.0",
+    version="0.7.0",
 )
 
 # Browsers load pages served from disk with ``Origin: null``, hence the "null"
@@ -30,6 +32,8 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+app.include_router(ask_router)
+
 
 @app.get("/api/health", response_model=HealthResponse)
 def health() -> HealthResponse:
@@ -40,3 +44,18 @@ def health() -> HealthResponse:
         corpus_size=counts["corpus_size"],
         chunks=counts["chunks"],
     )
+
+
+@app.get("/api/examples", response_model=list[str])
+def examples() -> list[str]:
+    """The three example questions shown in the empty state."""
+    return list(EXAMPLE_QUESTIONS)
+
+
+@app.get("/api/schemes", response_model=list[SchemeInfo])
+def schemes() -> list[SchemeInfo]:
+    """The five approved schemes with their official pages."""
+    return [
+        SchemeInfo(scheme_id=scheme.scheme_id, scheme_name=scheme.scheme_name, url=scheme.url)
+        for scheme in APPROVED_SCHEMES
+    ]

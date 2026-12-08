@@ -267,3 +267,44 @@ cases (100% on the rules-only path), refusal templates, truncation, citation
 reduction/replacement, performance stripping and idempotence. The guards are
 independent of the LLM, so Phase 7 can wire them around generation without any
 network calls in tests.
+
+---
+
+## ADR-011 — Index-based citations, one retry, and a key-optional ask path
+
+**Status:** Accepted (Phase 7)
+
+**Context:** The architecture asks the model to copy the source URL verbatim,
+while the implementation plan asks it to cite context by index so orchestration
+can map back to chunk metadata. Letting a small model write URLs risks
+hallucinated links; returning unresolved markers risks stray `[1]` text in the
+UI. The Groq key is also absent in local and CI runs, yet ingestion, health and
+all guard/retrieval tests must still pass.
+
+**Decision:**
+
+- The system prompt (`backend/prompts/system.txt`) numbers every context block
+  and requires exactly one `Source: [n]` marker. URLs are still present in the
+  block metadata for transparency.
+- `backend/rag/generator.py` resolves the first valid marker to that chunk's
+  URL, removes any other markers, accepts a model-written URL only if it is in
+  `APPROVED_URLS`, strips Qwen-style `<think>` blocks, and returns
+  `GeneratedAnswer(text, cited_chunk_ids, model)`.
+- Requests use `temperature=0`, `max_tokens=220` and a 20 s timeout. Transport
+  errors, timeouts, HTTP 429 and 5xx are retried once; other 4xx responses fail
+  immediately. Missing/empty `GROK_API_KEY` raises `LLMUnavailable` without a
+  network call.
+- `backend/api/ask.py` runs the fixed order: PII (400) → intent refusal →
+  retrieval/no-answer → generation → output guard. `LLMUnavailable` becomes a
+  friendly HTTP 503 with a fixed facts-only message. Logs carry intent, scheme,
+  score, chunk ids, citation host and latency, never the question or answer.
+- `/api/examples` serves three questions that the corpus can actually answer,
+  replacing the architecture's illustrative capital-gains example (no approved
+  page contains that section yet).
+
+**Consequence:** 30 new tests (16 generator with `httpx.MockTransport`, 14 API
+with mocked retrieval/generation) exercise citation resolution, retries,
+timeouts, refusals, PII rejection, no-answer and 503 paths without any network
+call; the suite is 241 tests. The live-Groq half of the Phase 7 gate (10 factual
+questions, p95 < 6 s on 20 requests) remains pending until `GROK_API_KEY` is
+added; the same `POST /api/ask` path is what those probes will exercise.

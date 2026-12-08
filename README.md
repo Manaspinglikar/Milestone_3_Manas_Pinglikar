@@ -39,6 +39,32 @@ Expected response once the corpus is embedded:
 {"status": "ok", "corpus_size": 5, "chunks": 46}
 ```
 
+Metadata routes for the UI: `GET /api/examples` (three question chips) and
+`GET /api/schemes` (the five approved schemes and URLs).
+
+## Ask a question
+
+```powershell
+$body = @{ question = "What is the ELSS lock-in period?" } | ConvertTo-Json
+Invoke-RestMethod http://127.0.0.1:8000/api/ask -Method Post `
+  -ContentType "application/json" -Body $body | ConvertTo-Json
+```
+
+```json
+{
+  "answer": "The ELSS fund has a lock-in of 3 years from the date of investment.\n\nSource: https://groww.in/mutual-funds/...\n\nLast updated from sources: 2026-12-04",
+  "citation_url": "https://groww.in/mutual-funds/...",
+  "source_updated_at": "2026-12-04",
+  "refused": false
+}
+```
+
+Factual answers carry exactly one approved citation and at most three sentences.
+Advice, performance and out-of-scope questions return `refused: true` with an
+educational link and never call the LLM. PII is rejected with HTTP 400 before
+retrieval. If `GROK_API_KEY` is missing or Groq fails, `/api/ask` returns HTTP
+503 with a fixed facts-only message instead of inventing an answer.
+
 ## Build the corpus
 
 ```powershell
@@ -99,6 +125,6 @@ tests/       pytest suite
 - [x] Phase 4 — embedding + Chroma: 46 vectors, persisted and idempotent
 - [x] Phase 5 — retrieval: scheme filter, intent boost, floor, no-answer
 - [x] Phase 6 — guards: PII, advice/performance classification, output enforcement
-- [ ] Phase 7 — generation + `/api/ask`
+- [x] Phase 7 — generation + `/api/ask` (live Groq check pending an API key)
 - [ ] Phase 8 — frontend
 - [ ] Phase 9 — verification and demo

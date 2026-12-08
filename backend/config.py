@@ -59,6 +59,8 @@ class Settings(BaseSettings):
     grok_api_key: SecretStr | None = None
     grok_base_url: str = DEFAULT_GROK_BASE_URL
     llm_model: str = DEFAULT_LLM_MODEL
+    llm_timeout_seconds: float = Field(default=20.0, gt=0)
+    llm_max_tokens: int = Field(default=220, ge=1)
 
     # --- Embeddings / vector store ---
     embed_model: str = DEFAULT_EMBED_MODEL
