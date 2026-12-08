@@ -218,3 +218,52 @@ house). Out-of-corpus questions ("NAV of HDFC Top 100?") and statement-download
 questions return empty. Warm retrieval is ~55-75 ms locally, under the 200 ms
 budget, including the metadata scan; the first call in a fresh process also
 pays the one-time model load.
+
+---
+
+## ADR-010 — Guards run before and after the LLM, never log values
+
+**Status:** Accepted (Phase 6)
+
+**Context:** Advice, performance claims and PII must be stopped deterministically,
+without relying on the model to police itself. The output guard must also
+produce a stable response contract even when the model over-answers, cites the
+wrong link or pads the answer.
+
+**Decision:**
+
+- **PII (`guards/pii.py`).** Regexes cover PAN, grouped or ungrouped Aadhaar,
+  e-mail, Indian phone numbers (`+91`/10-digit), OTP-like standalone 4-8 digit
+  tokens and 11-18 digit account numbers. `scan()` returns only
+  `{"found", "types"}` and the rejection message is static; no matched value is
+  returned, logged or embedded in an exception. Four-digit years, numbers
+  adjacent to `₹`/`Rs`/`$` or `%`, SIP/amount wording and round amounts
+  (`₹500`, `1000`, `50000`) are excluded from the OTP rule so ordinary scheme
+  facts (`0.90%` expense ratio, `2026-12-04`) are not treated as secrets.
+- **Intent (`guards/intent.py`).** Rules run in a fixed order: advice →
+  performance → in-scope fact vocabulary → otherwise ambiguous. Advice includes
+  recommendation/opinion wording; performance includes returns/CAGR/XIRR and
+  comparison wording. `NAV` is deliberately in-scope so an unsupported fund
+  question reaches retrieval's no-answer path instead of a generic refusal. An
+  LLM judge is consulted only when the rules are silent, with a 3 s timeout; a
+  judge error defaults to `factual` (retrieval and the output guard still
+  protect), while no configured key falls back to `out_of_scope`.
+- **Refusals (`guards/refusal.py`).** Fixed templates for advice (educational
+  link), performance (factsheet/AMC index) and out-of-scope (AMC index). They
+  set `refused=True`, carry no scheme citation and never mention a specific
+  scheme fact.
+- **Output (`guards/output.py`).** `enforce()` keeps at most one URL (a single
+  approved model URL is preserved; otherwise the highest-scoring chunk's URL is
+  used and other URLs are removed), caps the body at `MAX_ANSWER_SENTENCES` with
+  an abbreviation/decimal/URL-aware splitter, drops sentences that make
+  performance claims unless the same sentence also contains a protected fact
+  term (so expense ratio and exit load percentages survive), and appends
+  `Last updated from sources: <date>` exactly once. The date comes from the
+  cited chunk when possible. The function is idempotent, so the Phase 7
+  "regenerate once, then enforce again" path changes nothing on a second pass.
+
+**Consequence:** 66 guard tests cover every PII type, 21 hand-written intent
+cases (100% on the rules-only path), refusal templates, truncation, citation
+reduction/replacement, performance stripping and idempotence. The guards are
+independent of the LLM, so Phase 7 can wire them around generation without any
+network calls in tests.

@@ -98,7 +98,7 @@ tests/       pytest suite
 - [x] Phase 3 — chunking: 46 intent-aligned chunks with metadata + overlap
 - [x] Phase 4 — embedding + Chroma: 46 vectors, persisted and idempotent
 - [x] Phase 5 — retrieval: scheme filter, intent boost, floor, no-answer
-- [ ] Phase 6 — guards
+- [x] Phase 6 — guards: PII, advice/performance classification, output enforcement
 - [ ] Phase 7 — generation + `/api/ask`
 - [ ] Phase 8 — frontend
 - [ ] Phase 9 — verification and demo
