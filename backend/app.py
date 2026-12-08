@@ -4,18 +4,23 @@ Phase 7 wires ``POST /api/ask`` plus the read-only metadata routes used by the
 UI. Health, ingestion and guards keep working without an LLM key.
 """
 
+from pathlib import Path
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from backend.api.ask import EXAMPLE_QUESTIONS, router as ask_router
 from backend.config import APPROVED_SCHEMES
 from backend.rag.store import health_counts
 from backend.schemas import HealthResponse, SchemeInfo
 
+FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
+
 app = FastAPI(
     title="Mutual Fund FAQ Assistant",
     description="Facts-only FAQ assistant for Motilal Oswal schemes listed on Groww.",
-    version="0.7.0",
+    version="0.8.0",
 )
 
 # Browsers load pages served from disk with ``Origin: null``, hence the "null"
@@ -59,3 +64,9 @@ def schemes() -> list[SchemeInfo]:
         SchemeInfo(scheme_id=scheme.scheme_id, scheme_name=scheme.scheme_name, url=scheme.url)
         for scheme in APPROVED_SCHEMES
     ]
+
+
+# Mounted last so /api/* and /docs keep priority. ``html=True`` serves
+# index.html at "/", which makes ``uvicorn backend.app:app`` a single-server demo.
+if FRONTEND_DIR.is_dir():
+    app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")

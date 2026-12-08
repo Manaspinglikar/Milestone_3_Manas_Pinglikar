@@ -3,12 +3,87 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Mutual Fund FAQ Assistant</title>
+    <meta
+      name="description"
+      content="Facts-only FAQ assistant for five Motilal Oswal mutual fund schemes, sourced from official Groww pages."
+    />
+    <title>Mutual fund FAQ · Motilal Oswal</title>
+    <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
-    <main>
-      <p>Placeholder UI. The Claude-inspired chat interface lands in Phase 8.</p>
-      <p>Facts-only. No investment advice.</p>
-    </main>
+    <div class="page">
+      <header class="masthead">
+        <p class="eyebrow">Motilal Oswal · Groww</p>
+        <h1>Mutual fund FAQ</h1>
+        <p class="lede">
+          Ask a factual question about any of the five schemes and I’ll answer
+          from the official Groww page.
+        </p>
+        <p class="note-pill">Facts-only. No investment advice.</p>
+      </header>
+
+      <main
+        id="conversation"
+        class="conversation"
+        aria-label="Conversation"
+      >
+        <section id="empty-state" class="empty-state" aria-labelledby="welcome">
+          <p id="welcome" class="welcome">
+            Ask about expense ratio, exit load, minimum SIP, lock-in, benchmark,
+            fund manager or fund house.
+          </p>
+          <p class="examples-label" id="examples-label">Try one of these</p>
+          <div
+            id="examples"
+            class="chips"
+            role="group"
+            aria-labelledby="examples-label"
+          ></div>
+        </section>
+
+        <div
+          id="messages"
+          class="messages"
+          role="log"
+          aria-live="polite"
+          aria-relevant="additions"
+          aria-label="Answers"
+        ></div>
+      </main>
+
+      <div class="composer-wrap">
+        <form id="ask-form" class="composer" autocomplete="off">
+          <label class="sr-only" for="question">Your question</label>
+          <textarea
+            id="question"
+            name="question"
+            rows="1"
+            maxlength="500"
+            placeholder="Ask a factual question…"
+            required
+          ></textarea>
+          <button id="send" class="send" type="submit">Send</button>
+        </form>
+        <div class="composer-meta">
+          <label class="sr-only" for="scheme-select">Explore a scheme</label>
+          <select id="scheme-select" class="scheme-select">
+            <option value="">Explore a scheme…</option>
+          </select>
+          <p class="counter" id="counter" aria-hidden="true">0 / 500</p>
+        </div>
+      </div>
+
+      <footer class="footer">
+        <p>
+          Answers come from five approved Groww pages. Always confirm details on
+          the official page before acting.
+        </p>
+      </footer>
+    </div>
+
+    <p id="sr-status" class="sr-only" role="status" aria-live="polite"></p>
+
+    <script src="config.js"></script>
+    <script src="app.js"></script>
   </body>
 </html>

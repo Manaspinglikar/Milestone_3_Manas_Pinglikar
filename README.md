@@ -13,7 +13,7 @@ link; no advice, no performance claims, no PII.
 
 - Python **3.12** (use the `py` launcher on Windows; the system `python` may
   point to an MSYS build without pip)
-- Node.js only if you swap the placeholder frontend for a framework build
+- No Node.js or build step: the frontend is plain HTML, CSS and JavaScript
 
 ## Setup
 
@@ -64,6 +64,30 @@ Advice, performance and out-of-scope questions return `refused: true` with an
 educational link and never call the LLM. PII is rejected with HTTP 400 before
 retrieval. If `GROK_API_KEY` is missing or Groq fails, `/api/ask` returns HTTP
 503 with a fixed facts-only message instead of inventing an answer.
+
+## Use the UI
+
+Start the backend and open <http://127.0.0.1:8000/>:
+
+```powershell
+uvicorn backend.app:app --reload --port 8000
+```
+
+FastAPI serves `frontend/` as static files (`index.html` at `/`), so there is no
+separate frontend build. The first load shows the welcome line, three question
+chips from `GET /api/examples`, the scheme selector from `GET /api/schemes`, and
+the persistent "Facts-only. No investment advice." note.
+
+Factual answers render as one card with the answer body, a single citation link
+that opens in a new tab, and a muted `Last updated from sources:` line. Advice
+and performance questions render a neutral refusal card with an educational
+link and no citation badge. PII attempts, no-answer results and provider errors
+render plain facts-only notices; stack traces never reach the browser.
+
+To serve the folder from a different port instead, edit `frontend/config.js`
+(`apiBase: "http://127.0.0.1:8000"`) or append `?api=http://127.0.0.1:8000` to
+the page URL. The backend already allows `localhost:3000` and `Origin: null` in
+CORS.
 
 ## Build the corpus
 
@@ -126,5 +150,5 @@ tests/       pytest suite
 - [x] Phase 5 — retrieval: scheme filter, intent boost, floor, no-answer
 - [x] Phase 6 — guards: PII, advice/performance classification, output enforcement
 - [x] Phase 7 — generation + `/api/ask` (live Groq check pending an API key)
-- [ ] Phase 8 — frontend
+- [x] Phase 8 — frontend: chat UI, examples, citations, refusals, a11y
 - [ ] Phase 9 — verification and demo

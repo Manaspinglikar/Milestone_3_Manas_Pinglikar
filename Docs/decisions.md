@@ -308,3 +308,45 @@ timeouts, refusals, PII rejection, no-answer and 503 paths without any network
 call; the suite is 241 tests. The live-Groq half of the Phase 7 gate (10 factual
 questions, p95 < 6 s on 20 requests) remains pending until `GROK_API_KEY` is
 added; the same `POST /api/ask` path is what those probes will exercise.
+
+---
+
+## ADR-012 — Static, framework-free UI served by the API
+
+**Status:** Accepted (Phase 8)
+
+**Context:** Phase 8 needs a Claude-inspired single page with example chips,
+citation cards, refusal and error states, keyboard access and WCAG AA contrast.
+The prototype has no Node toolchain, and adding a framework build would make a
+fresh-clone demo heavier for no product benefit. The UI must also never reflect
+server text as markup.
+
+**Decision:**
+
+- `frontend/` is plain HTML, CSS and JavaScript with no build step. FastAPI
+  mounts it at `/` with `StaticFiles(html=True)` after the API routers, so
+  `uvicorn backend.app:app` serves both the page and `POST /api/ask` from one
+  origin.
+- `frontend/config.js` sets `apiBase` (empty means same origin). A `?api=...`
+  query parameter overrides it for split deployments; the existing CORS list
+  covers `localhost:3000` and `Origin: null`.
+- All server text is inserted with `textContent` and created elements; the code
+  never uses `innerHTML`. Answer cards parse the enforced response into a clean
+  body, one citation anchor (`target="_blank"`, `rel="noopener noreferrer"`) and
+  the muted freshness line. `refused` selects the refusal card; a citation with
+  no `source_updated_at` selects the neutral no-answer card.
+- Error paths render fixed facts-only notices for HTTP 400/422/503 and network
+  failures; HTML is static, so no stack trace or provider payload reaches the
+  page.
+- Visual system: warm neutral surfaces, serif heading, sans body, no decorative
+  gradients, pulse-only shimmer disabled under `prefers-reduced-motion`.
+
+**Consequence:** Four smoke tests (`tests/test_frontend.py`) cover the served
+page, assets, API routes surviving the static mount, and the no-`innerHTML`
+rule; the suite is 245 tests. Lighthouse against the live page scored **100**
+for accessibility, best practices and SEO with no failing audits. Keyboard tab
+order starts on the three chips, then the textarea and send button; Enter
+activates a focused chip and submits the question. An iframe viewport probe
+showed no horizontal overflow at 360 px (mobile media query active) or 1440 px
+(820 px centred column). The manual Chrome/Edge matrix and the live-Groq answer
+path remain part of the Phase 9 release gate.
