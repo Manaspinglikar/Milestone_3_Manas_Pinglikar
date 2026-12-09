@@ -51,6 +51,41 @@ def test_rate_limit_can_be_disabled(zero_rate_limit) -> None:
         assert _post_advice(client).status_code == 200
 
 
+def _post_with_forwarded_for(client: TestClient, ip: str):
+    return client.post(
+        "/api/ask",
+        json={"question": "Should I buy the ELSS fund?"},
+        headers={"x-forwarded-for": ip},
+    )
+
+
+def test_forwarded_for_separates_visitors_when_trusted(monkeypatch) -> None:
+    monkeypatch.setenv("TRUST_FORWARDED_FOR", "true")
+    monkeypatch.setenv("RATE_LIMIT_PER_MINUTE", "1")
+    get_settings.cache_clear()
+    try:
+        client = _client()
+        assert _post_with_forwarded_for(client, "203.0.113.10").status_code == 200
+        assert _post_with_forwarded_for(client, "203.0.113.10").status_code == 429
+        # A different visitor behind the same proxy gets its own bucket.
+        assert _post_with_forwarded_for(client, "203.0.113.11").status_code == 200
+    finally:
+        get_settings.cache_clear()
+
+
+def test_forwarded_for_is_ignored_by_default(monkeypatch) -> None:
+    monkeypatch.setenv("TRUST_FORWARDED_FOR", "false")
+    monkeypatch.setenv("RATE_LIMIT_PER_MINUTE", "1")
+    get_settings.cache_clear()
+    try:
+        client = _client()
+        assert _post_with_forwarded_for(client, "203.0.113.10").status_code == 200
+        # Spoofing a new header must not create a new bucket by default.
+        assert _post_with_forwarded_for(client, "203.0.113.11").status_code == 429
+    finally:
+        get_settings.cache_clear()
+
+
 def test_oversized_body_is_rejected_before_parsing() -> None:
     client = _client()
     body = b'{"question": "' + b"x" * (MAX_BODY_BYTES + 1) + b'"}'
@@ -122,4 +157,4 @@ def test_env_file_stays_ignored_and_untracked() -> None:
 
 def test_project_root_points_at_the_repository() -> None:
     assert (PROJECT_ROOT / "backend" / "app.py").is_file()
-    assert (PROJECT_ROOT / "frontend" / "index.html").is_file()
+    assert (PROJECT_ROOT / "Public" / "index.html").is_file()

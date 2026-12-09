@@ -14,6 +14,7 @@ from typing import Final
 
 from fastapi import APIRouter, HTTPException, Request
 
+from backend.config import get_settings
 from backend.guards import intent as intent_guard
 from backend.guards import output, pii, refusal
 from backend.rag import generator, retriever
@@ -43,6 +44,24 @@ def _citation_host(url: str | None) -> str:
 def _scheme_id(question: str) -> str:
     scheme = retriever.detect_scheme(question)
     return scheme.scheme_id if scheme is not None else "-"
+
+
+def _client_key(request: Request) -> str:
+    """Rate-limit key, honouring a trusted reverse proxy when configured.
+
+    Vercel's rewrite/function sets ``X-Forwarded-For`` to the visitor address.
+    The flag stays off by default so a direct deployment cannot bypass the
+    limiter by spoofing the header.
+    """
+    if get_settings().trust_forwarded_for:
+        forwarded = request.headers.get("x-forwarded-for", "")
+        first = forwarded.split(",", 1)[0].strip()
+        if first:
+            return first
+        real_ip = request.headers.get("x-real-ip", "").strip()
+        if real_ip:
+            return real_ip
+    return request.client.host if request.client else "unknown"
 
 
 def answer_question(request: AskRequest) -> AskResponse:
@@ -114,7 +133,7 @@ def answer_question(request: AskRequest) -> AskResponse:
 @router.post("/api/ask", response_model=AskResponse)
 def ask(request: AskRequest, http_request: Request) -> AskResponse:
     """Answer one factual question with exactly one citation or a refusal."""
-    client = http_request.client.host if http_request.client else "unknown"
+    client = _client_key(http_request)
     if not limiter.allow(client):
         raise HTTPException(
             status_code=429,

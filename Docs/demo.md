@@ -117,7 +117,7 @@ unavailable" card instead of an invented answer.
 - [x] Rate limiting (30/min/IP) returns HTTP 429 with `Retry-After`.
 - [x] Chroma survives a fresh client/restart
   (`test_store_survives_a_new_client`).
-- [x] Full suite green: `pytest -q` → **260 passed**.
+- [x] Full suite green: `pytest -q` → **267 passed**.
 - [ ] Fresh-clone walkthrough on a clean machine. The documented
   `pip install` → `ingest --all` → `uvicorn` → open UI path is exercised in this
   checkout, but a separate clean machine was not available in this environment.

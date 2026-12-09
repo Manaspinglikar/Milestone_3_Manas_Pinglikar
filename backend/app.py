@@ -16,7 +16,7 @@ from backend.middleware import BodyLimitMiddleware
 from backend.rag.store import health_counts
 from backend.schemas import HealthResponse, SchemeInfo
 
-FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
+FRONTEND_DIR = Path(__file__).resolve().parent.parent / "Public"
 
 app = FastAPI(
     title="Mutual Fund FAQ Assistant",

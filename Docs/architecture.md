@@ -244,9 +244,13 @@ D:\Milestone_4_Manas_Pinglikar
 │  │  ├─ intent.py
 │  │  └─ output.py
 │  └─ prompts/system.txt
-├─ frontend/
-│  └─ ...                   # chat UI
+├─ Public/
+│  └─ ...                   # chat UI (served by FastAPI / Vercel)
+├─ api/
+│  └─ proxy.js              # Vercel -> Render API proxy
 ├─ tests/
+├─ vercel.json              # static output + /api rewrites
+├─ render.yaml              # Render backend blueprint
 └─ README.md
 ```
 

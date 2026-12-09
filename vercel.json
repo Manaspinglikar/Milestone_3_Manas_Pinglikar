@@ -1,0 +1,39 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "outputDirectory": "Public",
+  "functions": {
+    "api/proxy.js": {
+      "maxDuration": 120
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/ask",
+      "destination": "/api/proxy?path=ask"
+    },
+    {
+      "source": "/api/examples",
+      "destination": "/api/proxy?path=examples"
+    },
+    {
+      "source": "/api/schemes",
+      "destination": "/api/proxy?path=schemes"
+    },
+    {
+      "source": "/api/health",
+      "destination": "/api/proxy?path=health"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/api/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store"
+        }
+      ]
+    }
+  ]
+}

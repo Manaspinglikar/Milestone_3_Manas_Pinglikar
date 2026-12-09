@@ -1,0 +1,20 @@
+# Vercel only needs the static UI (`frontend/`) and the Node proxy (`api/`).
+# The Python backend, caches, tests and secrets are deployed to Render instead.
+.venv/
+venv/
+Data/
+Docs/
+tests/
+backend/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.env
+.env.*
+requirements.txt
+pytest.ini
+README.md
+.git/
+.gitignore

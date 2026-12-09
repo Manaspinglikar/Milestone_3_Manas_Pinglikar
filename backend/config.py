@@ -73,6 +73,10 @@ class Settings(BaseSettings):
     sim_floor: float = Field(default=0.30, ge=0.0, le=1.0)
     max_answer_sentences: int = Field(default=3, ge=1)
     rate_limit_per_minute: int = Field(default=30, ge=0)
+    # Set true only when the app sits behind a trusted proxy (the Vercel
+    # deployment does). The limiter then keys on the first X-Forwarded-For
+    # address instead of the proxy's own IP.
+    trust_forwarded_for: bool = False
 
     # --- Facts-only fallbacks ---
     amc_index_url: str = (

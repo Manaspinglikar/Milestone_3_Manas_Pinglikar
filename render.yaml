@@ -1,0 +1,31 @@
+# Render blueprint for the Python backend.
+#
+# Vercel hosts the static UI and a small Node proxy; this service hosts
+# FastAPI, ChromaDB and the Groq client. Deploy it with:
+#   Render Dashboard -> New -> Blueprint -> select this repository
+#
+# GROK_API_KEY is marked `sync: false`, so Render prompts for it instead of
+# storing the secret in git.
+services:
+  - type: web
+    name: mf-faq-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt && python -m backend.ingest --all
+    startCommand: uvicorn backend.app:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: GROK_API_KEY
+        sync: false
+      - key: GROK_BASE_URL
+        value: https://api.groq.com/openai/v1
+      - key: LLM_MODEL
+        value: qwen/qwen3.8-27b
+      - key: RATE_LIMIT_PER_MINUTE
+        value: "30"
+      # The Vercel proxy forwards the visitor's X-Forwarded-For header.
+      - key: TRUST_FORWARDED_FOR
+        value: "true"
+      - key: PYTHON_VERSION
+        value: "3.12.10"

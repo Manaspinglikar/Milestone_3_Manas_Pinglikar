@@ -416,3 +416,42 @@ frontend only sends small JSON, but the API is publicly reachable during a demo.
 limiter, `.env` hygiene and a log grep for a test PAN/e-mail. The full suite is
 green at 260 tests.
 
+---
+
+## ADR-015 — Vercel frontend + Render backend for the public demo
+
+**Status:** Accepted (deployment)
+
+**Context:** The project needs a shareable URL, and Vercel is the preferred
+frontend host. The runtime stack (`torch`, `sentence-transformers`, ChromaDB)
+does not fit Vercel Functions: this checkout's `site-packages` is about 1.3 GB
+against the standard 500 MB Python bundle limit, and ChromaDB needs a writable
+filesystem while Vercel only provides ephemeral `/tmp`. Ingestion also needs
+network access plus the MiniLM download.
+
+**Decision:**
+
+- **Render** runs the Python backend via `render.yaml`: build installs
+  requirements and runs `python -m backend.ingest --all`; start runs
+  `uvicorn backend.app:app --host 0.0.0.0 --port $PORT`; health check is
+  `/api/health`. The Groq key lives in the Render dashboard, never in git.
+- **Vercel** serves the static UI and one dependency-free Node function,
+  `api/proxy.js`. `vercel.json` sets `outputDirectory: "Public"` and rewrites
+  the four API routes (`ask`, `examples`, `schemes`, `health`) to the proxy.
+- The proxy forwards only those allowlisted paths to `BACKEND_URL`, caps the
+  body at 16 KiB, forwards `X-Forwarded-For` and never logs the question.
+- Render runs with `TRUST_FORWARDED_FOR=true`, so the rate limiter keys on the
+  visitor address forwarded by Vercel. The flag remains `false` by default for
+  direct deployments where the header could be spoofed.
+- The UI directory is `Public/` (renamed from `frontend/`) to make the Vercel
+  static output explicit. `backend/app.py`, tests, README and deployment docs
+  were updated to the new path.
+
+**Consequence:** The browser only talks to the Vercel origin, so no CORS change
+is needed and the API key never reaches the client. The trade-off is two
+services to operate: Render can sleep on the free tier (30–60 s cold start), and
+the Vercel proxy adds one network hop. `tests/test_deploy.py` keeps the Vercel
+config, proxy allowlist, `.vercelignore` and Render commands aligned;
+`tests/test_hardening.py` covers the forwarded-IP rate-limit behaviour. The full
+deployment click path is in `Docs/deploy-vercel.md`.
+

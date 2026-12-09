@@ -9,12 +9,15 @@ link; no advice, no performance claims, no PII.
 - Phased implementation plan: `Docs/implementation.md`
 - Decisions log: `Docs/decisions.md`
 - Demo script and release checklist: `Docs/demo.md`
+- Vercel + Render deployment guide: `Docs/deploy-vercel.md`
 
 ## Requirements
 
 - Python **3.12** (use the `py` launcher on Windows; the system `python` may
   point to an MSYS build without pip)
-- No Node.js or build step: the frontend is plain HTML, CSS and JavaScript
+- No frontend build step: the UI is plain HTML, CSS and JavaScript. The Vercel
+  deployment adds one dependency-free Node proxy (`api/proxy.js`); local
+  development only needs Python.
 
 ## Setup
 
@@ -79,7 +82,7 @@ Start the backend and open <http://127.0.0.1:8000/>:
 uvicorn backend.app:app --reload --port 8000
 ```
 
-FastAPI serves `frontend/` as static files (`index.html` at `/`), so there is no
+FastAPI serves `Public/` as static files (`index.html` at `/`), so there is no
 separate frontend build. The first load shows the welcome line, three question
 chips from `GET /api/examples`, the scheme selector from `GET /api/schemes`, and
 the persistent "Facts-only. No investment advice." note.
@@ -90,10 +93,27 @@ and performance questions render a neutral refusal card with an educational
 link and no citation badge. PII attempts, no-answer results and provider errors
 render plain facts-only notices; stack traces never reach the browser.
 
-To serve the folder from a different port instead, edit `frontend/config.js`
+To serve the folder from a different port instead, edit `Public/config.js`
 (`apiBase: "http://127.0.0.1:8000"`) or append `?api=http://127.0.0.1:8000` to
 the page URL. The backend already allows `localhost:3000` and `Origin: null` in
 CORS.
+
+## Deploy (Vercel + Render)
+
+Vercel cannot host this Python backend as-is: `torch`/`sentence-transformers`
+exceed the standard function bundle limit, and ChromaDB needs a writable
+filesystem. The repository therefore ships a split deployment:
+
+- **Render** runs FastAPI, ChromaDB, MiniLM and the Groq client. `render.yaml`
+  provisions the service, runs ingestion at build time, and health-checks
+  `/api/health`.
+- **Vercel** serves `Public/` and `api/proxy.js`, a small allowlisted Node
+  function that forwards `/api/ask`, `/api/examples`, `/api/schemes` and
+  `/api/health` to `BACKEND_URL`.
+
+The browser only calls the Vercel origin, so no CORS change is required and the
+Groq key never reaches the frontend. See `Docs/deploy-vercel.md` for the full
+click path, environment variables and troubleshooting.
 
 ## Build the corpus
 
@@ -123,7 +143,7 @@ the AMC index link instead.
 ## Tests
 
 ```powershell
-pytest -q                              # 260 tests, no network or API key
+pytest -q                              # 267 tests, no network or API key
 pytest tests/test_golden.py            # golden set, deterministic stub model
 pytest tests/test_golden.py --live     # real Groq + persisted corpus
 ```
@@ -154,15 +174,23 @@ in `.env.example`. The LLM is Groq's OpenAI-compatible API with
 The five approved scheme URLs are defined once in `backend/corpus.py`. Adding a
 scheme requires a PRD update plus an edit there.
 
+On the Vercel split deployment the backend sets `TRUST_FORWARDED_FOR=true` so
+the rate limiter keys on the visitor address forwarded by `api/proxy.js`;
+leave it `false` when the backend is reachable directly. The full deployment
+guide is `Docs/deploy-vercel.md`.
+
 ## Layout
 
 ```
-Docs/        PRD, architecture, implementation plan, decisions, demo script
+Docs/        PRD, architecture, implementation plan, decisions, demo/deploy docs
 Data/raw/    cached cleaned pages + chunk caches (git-ignored)
 Data/chroma/ persistent vector store       (git-ignored)
 backend/     FastAPI app, RAG stages, guards, rate limit, body limits
-frontend/    chat UI
-tests/       pytest suite + golden questions and corpus snapshot
+Public/      chat UI served by FastAPI locally and Vercel in production
+api/         Vercel Node proxy to the Render backend
+tests/       pytest suite + golden questions, corpus snapshot, deploy checks
+vercel.json  static UI output + /api rewrites for Vercel
+render.yaml  Render blueprint for the Python backend
 ```
 
 ## Phase status
