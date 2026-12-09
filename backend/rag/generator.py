@@ -26,6 +26,10 @@ logger = logging.getLogger(__name__)
 PROMPT_PATH = Path(__file__).resolve().parent.parent / "prompts" / "system.txt"
 RETRIES = 1
 MAX_TOKENS = 220
+# Groq's free tier limits input tokens per minute and returns 429 with a
+# Retry-After header. Wait for it (bounded so a request cannot hang) before the
+# single retry instead of failing immediately with a 503.
+MAX_RETRY_AFTER_SECONDS = 8.0
 
 MARKER_RE = re.compile(r"\[(\d{1,2})\]")
 THINK_RE = re.compile(r"<think(?:ing)?>.*?</think(?:ing)?>", re.IGNORECASE | re.DOTALL)
@@ -146,6 +150,20 @@ def _is_retryable(exc: Exception) -> bool:
     return isinstance(exc, (httpx.TransportError, httpx.TimeoutException))
 
 
+def _retry_after_seconds(exc: Exception) -> float:
+    """Return a bounded ``Retry-After`` delay for a 429, or zero."""
+    if not isinstance(exc, httpx.HTTPStatusError):
+        return 0.0
+    if exc.response.status_code != 429:
+        return 0.0
+    raw = exc.response.headers.get("retry-after", "").strip()
+    try:
+        delay = float(raw)
+    except ValueError:
+        return 0.0
+    return max(0.0, min(delay, MAX_RETRY_AFTER_SECONDS))
+
+
 def _request(
     payload: dict,
     *,
@@ -180,11 +198,15 @@ def _request(
             if not _is_retryable(exc) and not isinstance(exc, ValueError):
                 break
             if attempt < RETRIES:
+                delay = _retry_after_seconds(exc)
                 logger.warning(
-                    "generation attempt=%d failed=%s; retrying",
+                    "generation attempt=%d failed=%s; retrying delay_s=%.1f",
                     attempt + 1,
                     type(exc).__name__,
+                    delay,
                 )
+                if delay > 0:
+                    time.sleep(delay)
 
     logger.error(
         "generation failed error=%s",

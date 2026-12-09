@@ -153,6 +153,7 @@ the backend is reachable directly, otherwise a client can spoof the header.
 | Vercel build mentions Python, torch or a 500 MB limit | `backend/`, `requirements.txt` or `.vercelignore` changed. Vercel must upload only `Public/`, `api/` and `vercel.json`. |
 | Render build fails during ingest | Groww markup changed or the build has no network. Re-run `python -m backend.ingest --all` locally and check the loader tests. |
 | Factual question shows "Answer service unavailable" | `GROK_API_KEY` is missing/invalid or `qwen/qwen3.8-27b` is unavailable on the Groq account. See ADR-002 for fallbacks. |
+| Several questions work, then every answer returns 503 | Groq's free tier caps the model at about 7,000 input tokens/minute. Wait a minute, space the questions out, or upgrade. The generator already waits for `Retry-After` before its single retry. |
 | First question times out | Render free-tier cold start. Retry, keep the service warm, or use a paid instance. |
 
 ## Refreshing the corpus

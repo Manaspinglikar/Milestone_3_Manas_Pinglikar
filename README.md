@@ -143,7 +143,7 @@ the AMC index link instead.
 ## Tests
 
 ```powershell
-pytest -q                              # 267 tests, no network or API key
+pytest -q                              # 269 tests, no network or API key
 pytest tests/test_golden.py            # golden set, deterministic stub model
 pytest tests/test_golden.py --live     # real Groq + persisted corpus
 ```
@@ -162,8 +162,11 @@ Chroma store is empty. See `Docs/demo.md` for the full release checklist.
   documented fallback from ADR-002.
 - The rate limiter is per-process, so a multi-worker deployment needs a shared
   store.
-- No live Groq answer has been recorded in this checkout because no API key is
-  configured; the offline golden set and all non-LLM gates pass.
+- Groq's free tier limits `qwen/qwen3.8-27b` to about 7,000 input tokens per
+  minute. A normal demo is fine, but rapid bursts can return 429. The generator
+  waits for Groq's `Retry-After` before its single retry; the full `--live`
+  golden run makes ~30 completions back-to-back, so it needs pacing or a paid
+  tier.
 
 ## Configuration
 
@@ -202,6 +205,6 @@ render.yaml  Render blueprint for the Python backend
 - [x] Phase 4 — embedding + Chroma: 46 vectors, persisted and idempotent
 - [x] Phase 5 — retrieval: scheme filter, intent boost, floor, no-answer
 - [x] Phase 6 — guards: PII, advice/performance classification, output enforcement
-- [x] Phase 7 — generation + `/api/ask` (live Groq check pending an API key)
+- [x] Phase 7 — generation + `/api/ask` (live Groq generation verified)
 - [x] Phase 8 — frontend: chat UI, examples, citations, refusals, a11y
-- [x] Phase 9 — golden set, hardening, demo docs (live Groq spot check pending)
+- [x] Phase 9 — golden set, hardening, demo docs (live spot check verified)

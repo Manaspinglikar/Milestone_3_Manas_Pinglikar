@@ -309,6 +309,12 @@ call; the suite is 241 tests. The live-Groq half of the Phase 7 gate (10 factual
 questions, p95 < 6 s on 20 requests) remains pending until `GROK_API_KEY` is
 added; the same `POST /api/ask` path is what those probes will exercise.
 
+**Update (deployment):** A live check confirms `qwen/qwen3.8-27b` is available
+and returns grounded answers. Groq's free tier limits input tokens per minute,
+so a 429 now waits for the response's `Retry-After` header (capped at 8 s)
+before the single retry. A burst of ~30 golden questions still exceeds the
+free-tier cap; the offline golden set remains the release gate.
+
 ---
 
 ## ADR-012 — Static, framework-free UI served by the API

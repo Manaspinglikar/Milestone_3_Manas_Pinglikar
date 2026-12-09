@@ -79,8 +79,9 @@ unavailable" card instead of an invented answer.
 - [x] **Factual question types for all five schemes.** The golden set has 30
   factual items (6 fact types × 5 schemes). With the deterministic CI model the
   fact is present and the expected section is retrieved in 100% of items; see
-  `tests/test_golden.py`. A real-Groq spot check is ready via
-  `pytest tests/test_golden.py --live` and is pending a `GROK_API_KEY`.
+  `tests/test_golden.py`. A live spot check against `qwen/qwen3.8-27b` succeeds;
+  the full `--live` run is limited by the free tier's per-minute token cap (see
+  §6).
 - [x] **Exactly one citation to an approved source.** 100% citation compliance
   in `test_factual_citation_compliance_is_100_percent`; the UI renders exactly
   one anchor in a factual card and no URL in the body text.
@@ -117,12 +118,14 @@ unavailable" card instead of an invented answer.
 - [x] Rate limiting (30/min/IP) returns HTTP 429 with `Retry-After`.
 - [x] Chroma survives a fresh client/restart
   (`test_store_survives_a_new_client`).
-- [x] Full suite green: `pytest -q` → **267 passed**.
+- [x] Full suite green: `pytest -q` → **269 passed**.
 - [ ] Fresh-clone walkthrough on a clean machine. The documented
   `pip install` → `ingest --all` → `uvicorn` → open UI path is exercised in this
   checkout, but a separate clean machine was not available in this environment.
-- [ ] Live Groq spot check. Blocked: no `GROK_API_KEY` is configured here; the
-  CI half of the golden set and every offline gate pass.
+- [x] Live Groq spot check. `qwen/qwen3.8-27b` is present in the account's model
+  list and returns grounded answers with one citation. The full `--live` golden
+  run exceeds the free tier's ~7,000 input-tokens/minute, so it is not a release
+  gate without pacing or a paid tier.
 
 ## 6. Known limitations
 
@@ -131,6 +134,10 @@ unavailable" card instead of an invented answer.
   git-ignored.
 - `qwen/qwen3.8-27b` is a GroqCloud Preview model; if it is retired, switch
   `LLM_MODEL` to a documented fallback (ADR-002) before the demo.
+- Groq's free tier limits the model to about 7,000 input tokens per minute.
+  Occasional questions are fine; rapid bursts return 429. The generator honors
+  `Retry-After` for one retry, but a live demo should leave a few seconds
+  between questions or use a paid tier.
 - An out-of-corpus question that shares vocabulary with a section can still
   retrieve that section. The LLM is instructed to say the context does not
   contain the fact; `statement_download` is the one intent hard-blocked by the

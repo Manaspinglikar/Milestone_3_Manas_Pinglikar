@@ -140,6 +140,48 @@ def test_transient_error_is_retried_once(monkeypatch: pytest.MonkeyPatch, api_ke
     assert ELSS.url in result.text
 
 
+def test_rate_limit_retry_honors_retry_after(
+    monkeypatch: pytest.MonkeyPatch, api_key: None
+) -> None:
+    calls = {"n": 0}
+    sleeps: list[float] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return httpx.Response(
+                429, headers={"retry-after": "3"}, json={"error": "rate"}
+            )
+        return httpx.Response(200, json=_completion("Answer. Source: [1]"))
+
+    monkeypatch.setattr(generator.time, "sleep", sleeps.append)
+
+    result = generator.generate(
+        "What is the exit load?", [_chunk()], client=_client(handler)
+    )
+    assert calls["n"] == 2
+    assert sleeps == [3.0]
+    assert ELSS.url in result.text
+
+
+def test_retry_after_is_bounded() -> None:
+    request = httpx.Request("POST", "https://api.groq.com/openai/v1/chat/completions")
+    rate_limited = httpx.HTTPStatusError(
+        "rate limited",
+        request=request,
+        response=httpx.Response(429, headers={"retry-after": "120"}),
+    )
+    assert (
+        generator._retry_after_seconds(rate_limited)
+        == generator.MAX_RETRY_AFTER_SECONDS
+    )
+
+    server_error = httpx.HTTPStatusError(
+        "down", request=request, response=httpx.Response(503)
+    )
+    assert generator._retry_after_seconds(server_error) == 0.0
+
+
 def test_client_error_is_not_retried(monkeypatch: pytest.MonkeyPatch, api_key: None) -> None:
     calls = {"n": 0}
 
