@@ -12,6 +12,7 @@ from fastapi.staticfiles import StaticFiles
 
 from backend.api.ask import EXAMPLE_QUESTIONS, router as ask_router
 from backend.config import APPROVED_SCHEMES
+from backend.middleware import BodyLimitMiddleware
 from backend.rag.store import health_counts
 from backend.schemas import HealthResponse, SchemeInfo
 
@@ -20,8 +21,12 @@ FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
 app = FastAPI(
     title="Mutual Fund FAQ Assistant",
     description="Facts-only FAQ assistant for Motilal Oswal schemes listed on Groww.",
-    version="0.8.0",
+    version="0.9.0",
 )
+
+# Added before CORS so CORS stays the outermost layer and error responses keep
+# their cross-origin headers. Only ``POST /api/ask`` is size/media-type checked.
+app.add_middleware(BodyLimitMiddleware)
 
 # Browsers load pages served from disk with ``Origin: null``, hence the "null"
 # entry alongside the local dev origins.

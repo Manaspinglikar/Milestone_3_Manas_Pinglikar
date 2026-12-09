@@ -249,6 +249,13 @@
       );
       return;
     }
+    if (status === 429) {
+      renderNotice(
+        "Too many questions",
+        "Please wait a moment before asking another question."
+      );
+      return;
+    }
     if (status === 503) {
       renderNotice(
         "Answer service unavailable",

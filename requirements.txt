@@ -14,3 +14,4 @@ chromadb==1.5.9
 
 # Tests
 pytest==9.2.0
+PyYAML==6.0.4

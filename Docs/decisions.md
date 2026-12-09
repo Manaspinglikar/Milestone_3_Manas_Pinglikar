@@ -350,3 +350,69 @@ activates a focused chip and submits the question. An iframe viewport probe
 showed no horizontal overflow at 360 px (mobile media query active) or 1440 px
 (820 px centred column). The manual Chrome/Edge matrix and the live-Groq answer
 path remain part of the Phase 9 release gate.
+
+---
+
+## ADR-013 — Golden evaluation with a committed corpus snapshot
+
+**Status:** Accepted (Phase 9)
+
+**Context:** The release gate needs a repeatable evaluation of citation
+compliance, refusal behaviour, PII rejection and fact accuracy. A test that
+depends on `Data/raw` or `Data/chroma` would skip on a fresh clone, and a test
+that mocks both retrieval and generation would not exercise the pipeline.
+
+**Decision:**
+
+- `tests/golden/questions.yaml` holds 41 items: 30 factual questions (six fact
+  types across all five schemes), seven refusal items, two PII attempts and two
+  in-scope/no-answer items.
+- `tests/golden/corpus.json` is a committed snapshot of the 46 ingested chunks.
+  It is regenerated with the corpus, so the evaluation does not need network
+  access or the git-ignored `Data/` tree.
+- The default run embeds the snapshot into a throwaway Chroma collection and
+  replaces only the LLM with a deterministic stub. The stub states the fact from
+  the chunk that matches the question's intent, so retrieval, scheme filtering,
+  guards, citation resolution and formatting are still real.
+- `pytest tests/test_golden.py --live` skips the stub and runs the same items
+  against Groq and the persisted store. It skips with a clear message when
+  `GROK_API_KEY` is absent or the store is empty.
+- Fact accuracy requires ≥90%; citation and refusal compliance require 100%.
+  The citation audit asserts the URL equals the expected scheme page, appears
+  exactly once in the answer, and matches the freshness date.
+
+**Consequence:** `pytest -q` stays hermetic and runs 260 tests. The CI half of
+the gate reports 100% fact accuracy, citation compliance and refusal compliance;
+the live half remains pending until a key is configured.
+
+---
+
+## ADR-014 — Demo hardening: body limits, rate limiting, statement intent
+
+**Status:** Accepted (Phase 9)
+
+**Context:** The release gate asks for rate limiting, bounded request bodies,
+no PII in logs and a graceful answer for document-download questions. The
+frontend only sends small JSON, but the API is publicly reachable during a demo.
+
+**Decision:**
+
+- A `SlidingWindowLimiter` in `backend/rate_limit.py` allows 30 requests per
+  minute per client IP for `POST /api/ask`, returns HTTP 429 with `Retry-After`,
+  and is disabled by `RATE_LIMIT_PER_MINUTE=0`. State is in-process, which
+  matches the single-process demo; tests reset it per test.
+- `BodyLimitMiddleware` rejects `POST /api/ask` bodies over 16 KiB with HTTP 413
+  and non-JSON media types with HTTP 415 before FastAPI parses the body. The
+  middleware is added before CORS so CORS stays outermost.
+- The intent guard checks a statement-request pattern before the performance
+  rules. This stops "capital gains statement" from being refused as a
+  performance question; the retriever correctly returns the no-answer path
+  because no approved page documents statements.
+- The UI maps HTTP 429 to a "Too many questions" notice. `.env` remains ignored
+  and untracked, and logs continue to record intent/type only, never question
+  text or PII values.
+
+**Consequence:** `tests/test_hardening.py` covers 413, 415, 429, the disabled
+limiter, `.env` hygiene and a log grep for a test PAN/e-mail. The full suite is
+green at 260 tests.
+

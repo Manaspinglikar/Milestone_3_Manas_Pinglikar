@@ -8,6 +8,7 @@ link; no advice, no performance claims, no PII.
 - Architecture: `Docs/architecture.md`
 - Phased implementation plan: `Docs/implementation.md`
 - Decisions log: `Docs/decisions.md`
+- Demo script and release checklist: `Docs/demo.md`
 
 ## Requirements
 
@@ -65,6 +66,11 @@ educational link and never call the LLM. PII is rejected with HTTP 400 before
 retrieval. If `GROK_API_KEY` is missing or Groq fails, `/api/ask` returns HTTP
 503 with a fixed facts-only message instead of inventing an answer.
 
+`POST /api/ask` accepts a JSON object of at most 500 characters per question;
+bodies over 16 KiB get HTTP 413 and non-JSON media types get HTTP 415. The
+in-process limiter allows 30 requests per minute per IP (HTTP 429 with
+`Retry-After`); set `RATE_LIMIT_PER_MINUTE=0` to disable it for local work.
+
 ## Use the UI
 
 Start the backend and open <http://127.0.0.1:8000/>:
@@ -117,8 +123,27 @@ the AMC index link instead.
 ## Tests
 
 ```powershell
-pytest -q
+pytest -q                              # 260 tests, no network or API key
+pytest tests/test_golden.py            # golden set, deterministic stub model
+pytest tests/test_golden.py --live     # real Groq + persisted corpus
 ```
+
+The default golden run embeds the committed snapshot in
+`tests/golden/corpus.json` and replaces the LLM with a deterministic stand-in,
+so it is hermetic but still exercises real retrieval, the guards and citation
+auditing. The `--live` run skips itself when `GROK_API_KEY` is missing or the
+Chroma store is empty. See `Docs/demo.md` for the full release checklist.
+
+## Known limitations
+
+- The corpus is five static pages; refresh it with
+  `python -m backend.ingest --all --rebuild` after a source change.
+- `qwen/qwen3.8-27b` is a GroqCloud Preview model. If it is retired, use a
+  documented fallback from ADR-002.
+- The rate limiter is per-process, so a multi-worker deployment needs a shared
+  store.
+- No live Groq answer has been recorded in this checkout because no API key is
+  configured; the offline golden set and all non-LLM gates pass.
 
 ## Configuration
 
@@ -132,12 +157,12 @@ scheme requires a PRD update plus an edit there.
 ## Layout
 
 ```
-Docs/        PRD, architecture, implementation plan, decisions
+Docs/        PRD, architecture, implementation plan, decisions, demo script
 Data/raw/    cached cleaned pages + chunk caches (git-ignored)
 Data/chroma/ persistent vector store       (git-ignored)
-backend/     FastAPI app, RAG stages, guards
-frontend/    chat UI                       (Phase 8)
-tests/       pytest suite
+backend/     FastAPI app, RAG stages, guards, rate limit, body limits
+frontend/    chat UI
+tests/       pytest suite + golden questions and corpus snapshot
 ```
 
 ## Phase status
@@ -151,4 +176,4 @@ tests/       pytest suite
 - [x] Phase 6 — guards: PII, advice/performance classification, output enforcement
 - [x] Phase 7 — generation + `/api/ask` (live Groq check pending an API key)
 - [x] Phase 8 — frontend: chat UI, examples, citations, refusals, a11y
-- [ ] Phase 9 — verification and demo
+- [x] Phase 9 — golden set, hardening, demo docs (live Groq spot check pending)

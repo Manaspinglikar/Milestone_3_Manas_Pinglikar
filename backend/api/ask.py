@@ -12,11 +12,12 @@ import logging
 import time
 from typing import Final
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 
 from backend.guards import intent as intent_guard
 from backend.guards import output, pii, refusal
 from backend.rag import generator, retriever
+from backend.rate_limit import RATE_LIMIT_MESSAGE, limiter
 from backend.schemas import AskRequest, AskResponse
 
 logger = logging.getLogger(__name__)
@@ -111,8 +112,15 @@ def answer_question(request: AskRequest) -> AskResponse:
 
 
 @router.post("/api/ask", response_model=AskResponse)
-def ask(request: AskRequest) -> AskResponse:
+def ask(request: AskRequest, http_request: Request) -> AskResponse:
     """Answer one factual question with exactly one citation or a refusal."""
+    client = http_request.client.host if http_request.client else "unknown"
+    if not limiter.allow(client):
+        raise HTTPException(
+            status_code=429,
+            detail=RATE_LIMIT_MESSAGE,
+            headers={"Retry-After": str(limiter.retry_after(client))},
+        )
     return answer_question(request)
 
 

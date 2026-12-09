@@ -34,6 +34,14 @@ ADVICE_RE = re.compile(
     re.IGNORECASE,
 )
 
+# "Capital gains statement" is a document request, not a performance question.
+# It is checked before PERFORMANCE_RE so the word "gains" cannot misclassify it.
+STATEMENT_RE = re.compile(
+    r"\b(?:capital\s+gains?\s+statement|account\s+statement|"
+    r"(?:download|get|request)\s+(?:a\s+|my\s+|the\s+)?statement)\b",
+    re.IGNORECASE,
+)
+
 # Return / comparison language, refused even when phrased as a factual request.
 PERFORMANCE_RE = re.compile(
     r"\b(?:returns?|cagr|xirr|annuali[sz]ed|absolute\s+return|"
@@ -72,6 +80,8 @@ def _rules_label(question: str) -> Label | None:
     text = " ".join(question.lower().split())
     if ADVICE_RE.search(text):
         return "advice"
+    if STATEMENT_RE.search(text):
+        return "factual"
     if PERFORMANCE_RE.search(text):
         return "performance"
     if IN_SCOPE_RE.search(text):

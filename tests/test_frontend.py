@@ -39,6 +39,7 @@ def test_frontend_uses_citations_and_escapes_text() -> None:
     assert "/api/schemes" in script
     assert 'rel = "noopener noreferrer"' in script
     assert "Last updated from sources:" in script
+    assert "status === 429" in script
     # Server text must never be injected as markup.
     assert ".innerHTML" not in script
 

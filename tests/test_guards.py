@@ -123,6 +123,7 @@ FACTUAL = [
     "What is the NAV of HDFC Top 100?",
     "Who manages the ELSS fund?",
     "How much is the minimum investment?",
+    "How do I download a capital gains statement?",
 ]
 
 OUT_OF_SCOPE = [

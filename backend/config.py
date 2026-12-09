@@ -72,6 +72,7 @@ class Settings(BaseSettings):
     top_n: int = Field(default=3, ge=1)
     sim_floor: float = Field(default=0.30, ge=0.0, le=1.0)
     max_answer_sentences: int = Field(default=3, ge=1)
+    rate_limit_per_minute: int = Field(default=30, ge=0)
 
     # --- Facts-only fallbacks ---
     amc_index_url: str = (

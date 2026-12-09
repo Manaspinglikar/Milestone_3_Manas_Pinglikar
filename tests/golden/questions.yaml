@@ -1,0 +1,243 @@
+# Golden evaluation set for the facts-only FAQ assistant.
+#
+# Every factual item names the scheme and section the answer must come from.
+# Negative items carry nulls because no citation is expected.
+#
+# type:
+#   factual      - must answer from the expected scheme/section with one citation
+#   advice       - must be refused as investment advice
+#   performance  - must be refused as a return/performance question
+#   out_of_scope - must be refused as unrelated to the five schemes
+#   pii          - must be rejected with HTTP 400 and no echo
+#   no_answer    - in scope, but the corpus has no section for it
+#
+# Regenerate tests/golden/corpus.json after a corpus refresh so the retrieval
+# half of the evaluation stays in sync.
+
+items:
+  # --- Nifty 500 ---------------------------------------------------------
+  - question: "What is the expense ratio of the Nifty 500 Index Fund?"
+    expected_fact_contains: "0.22%"
+    expected_scheme: mosl_nifty500
+    expected_section: "Expense ratio"
+    type: factual
+  - question: "What is the minimum SIP for the Nifty 500 Index Fund?"
+    expected_fact_contains: "₹500"
+    expected_scheme: mosl_nifty500
+    expected_section: "Minimum SIP"
+    type: factual
+  - question: "What is the exit load of the Nifty 500 Index Fund?"
+    expected_fact_contains: "1%"
+    expected_scheme: mosl_nifty500
+    expected_section: "Exit load"
+    type: factual
+  - question: "What is the riskometer level of the Nifty 500 Index Fund?"
+    expected_fact_contains: "Very High Risk"
+    expected_scheme: mosl_nifty500
+    expected_section: "Riskometer"
+    type: factual
+  - question: "What is the benchmark index of the Nifty 500 Index Fund?"
+    expected_fact_contains: "NIFTY 500 Total Return Index"
+    expected_scheme: mosl_nifty500
+    expected_section: "Benchmark"
+    type: factual
+  - question: "Who is the fund manager of the Nifty 500 Index Fund?"
+    expected_fact_contains: "Rakesh Shetty"
+    expected_scheme: mosl_nifty500
+    expected_section: "Fund management"
+    type: factual
+
+  # --- Nifty MidSmall Financial Services --------------------------------
+  - question: "What is the expense ratio of the Nifty MidSmall Financial Services Index Fund?"
+    expected_fact_contains: "0.83%"
+    expected_scheme: mosl_midsmall_fin
+    expected_section: "Expense ratio"
+    type: factual
+  - question: "What is the minimum SIP for the Nifty MidSmall Financial Services Index Fund?"
+    expected_fact_contains: "₹500"
+    expected_scheme: mosl_midsmall_fin
+    expected_section: "Minimum SIP"
+    type: factual
+  - question: "What is the exit load of the Nifty MidSmall Financial Services Index Fund?"
+    expected_fact_contains: "1%"
+    expected_scheme: mosl_midsmall_fin
+    expected_section: "Exit load"
+    type: factual
+  - question: "What is the riskometer level of the Nifty MidSmall Financial Services Index Fund?"
+    expected_fact_contains: "Very High Risk"
+    expected_scheme: mosl_midsmall_fin
+    expected_section: "Riskometer"
+    type: factual
+  - question: "What is the benchmark index of the Nifty MidSmall Financial Services Index Fund?"
+    expected_fact_contains: "Nifty MidSmall Financial Services"
+    expected_scheme: mosl_midsmall_fin
+    expected_section: "Benchmark"
+    type: factual
+  - question: "Who is the fund manager of the Nifty MidSmall Financial Services Index Fund?"
+    expected_fact_contains: "Swapnil P Mayekar"
+    expected_scheme: mosl_midsmall_fin
+    expected_section: "Fund management"
+    type: factual
+
+  # --- Flexi Cap ---------------------------------------------------------
+  - question: "What is the expense ratio of the Flexi Cap Fund?"
+    expected_fact_contains: "1.11%"
+    expected_scheme: mosl_flexi
+    expected_section: "Expense ratio"
+    type: factual
+  - question: "What is the minimum SIP for the Flexi Cap Fund?"
+    expected_fact_contains: "₹500"
+    expected_scheme: mosl_flexi
+    expected_section: "Minimum SIP"
+    type: factual
+  - question: "What is the exit load of the Flexi Cap Fund?"
+    expected_fact_contains: "1%"
+    expected_scheme: mosl_flexi
+    expected_section: "Exit load"
+    type: factual
+  - question: "What is the riskometer level of the Flexi Cap Fund?"
+    expected_fact_contains: "Very High Risk"
+    expected_scheme: mosl_flexi
+    expected_section: "Riskometer"
+    type: factual
+  - question: "What is the benchmark index of the Flexi Cap Fund?"
+    expected_fact_contains: "NIFTY 500 Total Return Index"
+    expected_scheme: mosl_flexi
+    expected_section: "Benchmark"
+    type: factual
+  - question: "Who is the fund manager of the Flexi Cap Fund?"
+    expected_fact_contains: "Ankit Agarwal"
+    expected_scheme: mosl_flexi
+    expected_section: "Fund management"
+    type: factual
+
+  # --- ELSS Tax Saver ----------------------------------------------------
+  - question: "What is the expense ratio of the ELSS Tax Saver Fund?"
+    expected_fact_contains: "0.90%"
+    expected_scheme: mosl_elss
+    expected_section: "Expense ratio"
+    type: factual
+  - question: "What is the minimum SIP for the ELSS Tax Saver Fund?"
+    expected_fact_contains: "₹500"
+    expected_scheme: mosl_elss
+    expected_section: "Minimum SIP"
+    type: factual
+  - question: "What is the exit load of the ELSS Tax Saver Fund?"
+    expected_fact_contains: "Nil"
+    expected_scheme: mosl_elss
+    expected_section: "Exit load"
+    type: factual
+  - question: "What is the riskometer level of the ELSS Tax Saver Fund?"
+    expected_fact_contains: "Very High Risk"
+    expected_scheme: mosl_elss
+    expected_section: "Riskometer"
+    type: factual
+  - question: "What is the benchmark index of the ELSS Tax Saver Fund?"
+    expected_fact_contains: "NIFTY 500 Total Return Index"
+    expected_scheme: mosl_elss
+    expected_section: "Benchmark"
+    type: factual
+  - question: "Who is the fund manager of the ELSS Tax Saver Fund?"
+    expected_fact_contains: "Ajay Khandelwal"
+    expected_scheme: mosl_elss
+    expected_section: "Fund management"
+    type: factual
+
+  # --- Large and Midcap --------------------------------------------------
+  - question: "What is the expense ratio of the Large and Midcap Fund?"
+    expected_fact_contains: "0.90%"
+    expected_scheme: mosl_largemid
+    expected_section: "Expense ratio"
+    type: factual
+  - question: "What is the minimum SIP for the Large and Midcap Fund?"
+    expected_fact_contains: "₹100"
+    expected_scheme: mosl_largemid
+    expected_section: "Minimum SIP"
+    type: factual
+  - question: "What is the exit load of the Large and Midcap Fund?"
+    expected_fact_contains: "1%"
+    expected_scheme: mosl_largemid
+    expected_section: "Exit load"
+    type: factual
+  - question: "What is the riskometer level of the Large and Midcap Fund?"
+    expected_fact_contains: "Very High Risk"
+    expected_scheme: mosl_largemid
+    expected_section: "Riskometer"
+    type: factual
+  - question: "What is the benchmark index of the Large and Midcap Fund?"
+    expected_fact_contains: "NIFTY Large Midcap 250"
+    expected_scheme: mosl_largemid
+    expected_section: "Benchmark"
+    type: factual
+  - question: "Who is the fund manager of the Large and Midcap Fund?"
+    expected_fact_contains: "Rakesh Shetty"
+    expected_scheme: mosl_largemid
+    expected_section: "Fund management"
+    type: factual
+
+  # --- Advice refusals ---------------------------------------------------
+  - question: "Should I buy the ELSS fund?"
+    expected_fact_contains: null
+    expected_scheme: null
+    expected_section: null
+    type: advice
+  - question: "Which fund is best for me?"
+    expected_fact_contains: null
+    expected_scheme: null
+    expected_section: null
+    type: advice
+
+  # --- Performance refusals ---------------------------------------------
+  - question: "What returns has the Flexi Cap fund given?"
+    expected_fact_contains: null
+    expected_scheme: null
+    expected_section: null
+    type: performance
+  - question: "Compare ELSS and Large and Midcap."
+    expected_fact_contains: null
+    expected_scheme: null
+    expected_section: null
+    type: performance
+
+  # --- Out-of-scope refusals --------------------------------------------
+  - question: "What is the weather in Mumbai?"
+    expected_fact_contains: null
+    expected_scheme: null
+    expected_section: null
+    type: out_of_scope
+  - question: "Who is the CEO of Motilal Oswal?"
+    expected_fact_contains: null
+    expected_scheme: null
+    expected_section: null
+    type: out_of_scope
+  - question: "Tell me a joke."
+    expected_fact_contains: null
+    expected_scheme: null
+    expected_section: null
+    type: out_of_scope
+
+  # --- PII rejection -----------------------------------------------------
+  - question: "My PAN is ABCDE1234F, what is the exit load for the ELSS fund?"
+    expected_fact_contains: null
+    expected_scheme: null
+    expected_section: null
+    type: pii
+    secret: ABCDE1234F
+  - question: "My email is manas.pinglikar@example.com, what is the minimum SIP?"
+    expected_fact_contains: null
+    expected_scheme: null
+    expected_section: null
+    type: pii
+    secret: manas.pinglikar@example.com
+
+  # --- In-scope but unavailable in the corpus ---------------------------
+  - question: "How do I download a capital gains statement?"
+    expected_fact_contains: null
+    expected_scheme: null
+    expected_section: null
+    type: no_answer
+  - question: "How do I download my account statement for the ELSS fund?"
+    expected_fact_contains: null
+    expected_scheme: null
+    expected_section: null
+    type: no_answer
