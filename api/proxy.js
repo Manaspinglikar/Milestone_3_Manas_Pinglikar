@@ -4,7 +4,7 @@
  * Vercel Node function that proxies the small public API surface to the
  * Python backend (FastAPI + ChromaDB + Groq) running on Render.
  *
- * The static UI is served by Vercel from `frontend/`. Keeping the Python
+ * The static UI is served by Vercel from `Public/`. Keeping the Python
  * stack off Vercel avoids the 500 MB function limit and the read-only
  * filesystem that ChromaDB needs for its SQLite/HNSW files.
  *

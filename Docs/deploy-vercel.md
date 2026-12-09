@@ -109,6 +109,11 @@ No trailing slash. Add it to Production, Preview and Development.
 
 Do **not** add `GROK_API_KEY` to Vercel. The key stays on Render.
 
+`pyproject.toml` still contains the original `[tool.vercel]` FastAPI entrypoint
+for reference, but `.vercelignore` excludes it. Do not remove that ignore rule:
+if Vercel sees the Python entrypoint it may try to build the torch/ChromaDB
+backend inside a function instead of using `api/proxy.js`.
+
 ## 4. Verify the deployment
 
 Open `https://<project>.vercel.app/` and check:

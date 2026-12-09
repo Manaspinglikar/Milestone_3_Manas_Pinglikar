@@ -1,2 +1,7 @@
+# Retained from the initial Vercel experiment. The public deployment uses the
+# split setup: Vercel serves `Public/` plus `api/proxy.js`, and Render runs this
+# FastAPI app (see `render.yaml` and `Docs/deploy-vercel.md`). Do not let the
+# Vercel static project upload this file, or the Python preset may try to build
+# the torch/ChromaDB backend inside a function.
 [tool.vercel]
 entrypoint = "backend.app:app"

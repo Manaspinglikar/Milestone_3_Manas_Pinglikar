@@ -1,4 +1,4 @@
-# Vercel only needs the static UI (`frontend/`) and the Node proxy (`api/`).
+# Vercel only needs the static UI (`Public/`) and the Node proxy (`api/`).
 # The Python backend, caches, tests and secrets are deployed to Render instead.
 .venv/
 venv/
@@ -14,6 +14,7 @@ __pycache__/
 .env
 .env.*
 requirements.txt
+pyproject.toml
 pytest.ini
 README.md
 .git/

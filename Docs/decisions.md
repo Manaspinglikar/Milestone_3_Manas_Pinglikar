@@ -446,6 +446,9 @@ network access plus the MiniLM download.
 - The UI directory is `Public/` (renamed from `frontend/`) to make the Vercel
   static output explicit. `backend/app.py`, tests, README and deployment docs
   were updated to the new path.
+- The earlier `[tool.vercel]` FastAPI entrypoint in `pyproject.toml` is kept for
+  reference, but `.vercelignore` excludes it so the static project does not
+  select the Python preset and attempt to bundle torch/ChromaDB.
 
 **Consequence:** The browser only talks to the Vercel origin, so no CORS change
 is needed and the API key never reaches the client. The trade-off is two

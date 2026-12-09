@@ -50,7 +50,15 @@ def test_vercel_upload_excludes_backend_and_secrets() -> None:
     entries = {line.strip() for line in ignore.splitlines() if line.strip()}
     entries.discard("")
 
-    for entry in (".env", ".env.*", "backend/", "Data/", "tests/", "requirements.txt"):
+    for entry in (
+        ".env",
+        ".env.*",
+        "backend/",
+        "Data/",
+        "tests/",
+        "requirements.txt",
+        "pyproject.toml",
+    ):
         assert entry in entries
 
     # The UI and the proxy must still be uploaded.
