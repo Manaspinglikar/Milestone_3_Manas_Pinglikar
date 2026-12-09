@@ -105,8 +105,8 @@ exceed the standard function bundle limit, and ChromaDB needs a writable
 filesystem. The repository therefore ships a split deployment:
 
 - **Render** runs FastAPI, ChromaDB, MiniLM and the Groq client. `render.yaml`
-  provisions the service, runs ingestion at build time, and health-checks
-  `/api/health`.
+  provisions the service, installs CPU-only torch (the CUDA wheel is multi-GB),
+  runs ingestion at build time, and health-checks `/api/health`.
 - **Vercel** serves `Public/` and `api/proxy.js`, a small allowlisted Node
   function that forwards `/api/ask`, `/api/examples`, `/api/schemes` and
   `/api/health` to `BACKEND_URL`.

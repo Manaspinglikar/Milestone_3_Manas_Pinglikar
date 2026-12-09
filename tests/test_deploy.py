@@ -76,6 +76,7 @@ def test_render_blueprint_matches_the_local_start_command() -> None:
     blueprint = (PROJECT_ROOT / "render.yaml").read_text(encoding="utf-8")
 
     assert "runtime: python" in blueprint
+    assert "download.pytorch.org/whl/cpu" in blueprint
     assert "pip install -r requirements.txt" in blueprint
     assert "python -m backend.ingest --all" in blueprint
     assert "uvicorn backend.app:app --host 0.0.0.0 --port $PORT" in blueprint

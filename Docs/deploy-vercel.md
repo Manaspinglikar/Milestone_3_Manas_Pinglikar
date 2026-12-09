@@ -48,7 +48,7 @@ Create a **Web Service** from the same repository with:
 | Setting | Value |
 |---|---|
 | Language / Runtime | Python 3 |
-| Build Command | `pip install -r requirements.txt && python -m backend.ingest --all` |
+| Build Command | `pip install --upgrade pip && pip install torch --index-url https://download.pytorch.org/whl/cpu && pip install -r requirements.txt && python -m backend.ingest --all` |
 | Start Command | `uvicorn backend.app:app --host 0.0.0.0 --port $PORT` |
 | Health Check Path | `/api/health` |
 
@@ -72,12 +72,17 @@ Invoke-RestMethod https://<service-name>.onrender.com/api/health
 
 Free-tier notes:
 
-- The service sleeps after inactivity. The first request after sleep can take
-  30–60 seconds while Render starts and MiniLM loads.
+- The blueprint installs CPU-only torch from
+  `https://download.pytorch.org/whl/cpu`. The default Linux wheel pulls
+  multi-GB CUDA packages, which is wasteful and can fail on a free build.
+- The service sleeps after 15 minutes without traffic. The first request after
+  sleep takes about a minute (Render's documented spin-up plus MiniLM loading).
 - 512 MB RAM is borderline with torch. If the service restarts with an OOM,
-  move it to the 2 GB plan.
+  move it to the 2 GB plan; nothing else has to change.
 - Build-time files (the Chroma index) are part of the deploy image. Runtime
   writes are ephemeral, so do not run ingestion on every request.
+- The workspace gets 750 free instance hours per month. A single always-awake
+  free service can use most of that; spun-down time does not count.
 
 ## 3. Deploy the UI and proxy on Vercel
 
@@ -113,6 +118,18 @@ Do **not** add `GROK_API_KEY` to Vercel. The key stays on Render.
 for reference, but `.vercelignore` excludes it. Do not remove that ignore rule:
 if Vercel sees the Python entrypoint it may try to build the torch/ChromaDB
 backend inside a function instead of using `api/proxy.js`.
+
+Vercel Hobby notes:
+
+- Hobby is for personal, non-commercial projects. Use Pro for commercial work.
+- Hobby cannot import repositories owned by a GitHub organization. If yours is
+  under an org, move/fork it to your personal account (this repo is personal).
+- The proxy function is capped at 120 seconds (`maxDuration` in
+  `vercel.json`), which is enough for Render's ~1 minute cold start plus the LLM
+  call. A Render instance that takes longer than that returns a proxy error.
+- Runtime logs are retained for only 1 hour on Hobby; check them right after a
+  failed request.
+- Changing `BACKEND_URL` requires a redeploy of the Vercel project.
 
 ## 4. Verify the deployment
 

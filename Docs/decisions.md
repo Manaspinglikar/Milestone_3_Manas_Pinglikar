@@ -438,7 +438,9 @@ network access plus the MiniLM download.
 **Decision:**
 
 - **Render** runs the Python backend via `render.yaml`: build installs
-  requirements and runs `python -m backend.ingest --all`; start runs
+  CPU-only torch (`https://download.pytorch.org/whl/cpu`, to avoid the
+  multi-GB CUDA wheel), then requirements, then runs
+  `python -m backend.ingest --all`; start runs
   `uvicorn backend.app:app --host 0.0.0.0 --port $PORT`; health check is
   `/api/health`. The Groq key lives in the Render dashboard, never in git.
 - **Vercel** serves the static UI and one dependency-free Node function,
